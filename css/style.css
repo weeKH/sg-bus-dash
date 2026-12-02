@@ -149,3 +149,19 @@ button:focus-visible, input:focus-visible, .card:focus-visible { outline: 3px so
 .news a:hover { text-decoration: underline; }
 .news .meta { display: block; color: var(--muted); font-size: .78rem; }
 .news .note { color: var(--muted); font-size: .875rem; margin: 0; }
+
+/* ---------- map tab ---------- */
+.map { height: min(62vh, 440px); min-height: 280px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--line); }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+.key { display: inline-block; width: .85rem; height: .85rem; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); vertical-align: -2px; }
+.key.stop { background: #0b5fff; }
+.key.you { background: #0f8a4f; }
+.key.near { background: #6b7694; }
+.key.bus, .bus-pin { background: var(--brand); color: #fff; font-weight: 700; }
+.key.bus { width: auto; height: auto; border-radius: 8px; padding: 0 .35rem; font-size: .7rem; }
+.bus-pin { display: block; box-sizing: border-box; width: 46px; height: 22px; line-height: 18px; text-align: center; font-size: 12px; border: 2px solid #fff; border-radius: 11px; box-shadow: 0 1px 4px rgba(0,0,0,.45); }
+.bus-pin.focus { background: #d9480f; }
+.bus-dot span { display: block; width: 12px; height: 12px; border-radius: 50%; background: #5b7fd6; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.map-pop { color: #14213d; }
+.map-pop .muted { color: #5c6784; margin-bottom: .4rem; }
+.map-pop button { padding: .35rem .7rem; font-size: .85rem; }

@@ -1,5 +1,6 @@
 import { loadStops, fetchArrivals, fetchWeather, geocode, fetchNews } from './api.js';
 import { nearest, fmtDist } from './geo.js';
+import { loadLeaflet, StopMap } from './map.js';
 import { pathDistance, weatherAt, analyse, weatherTip, etaLabel, fmtMin, NEWS_MIN_SPARE } from './advice.js';
 
 const $ = (id) => document.getElementById(id);
@@ -57,6 +58,11 @@ const state = {
   sort: store.get('sortMode', 'number'), // 'number' | 'soonest'
   filter: '',
   tab: 'buses',
+  view: null, // latest analysed {services, focus}, shared with the map
+  focusNo: null,
+  nearby: [], // stops within 600 m of the selected one, for the map
+  map: null, // StopMap, created the first time the Map tab opens
+  mapStopKey: null,
   news: null, // null = not loaded, [] = failed
   newsLoading: false,
   timers: [],
@@ -141,16 +147,19 @@ function onLocate() {
 
 /* ---------- selected stop ---------- */
 
-async function selectStop(code, origin) {
+async function selectStop(code, origin, { keepTab = false } = {}) {
   const stop = state.byCode.get(code);
   if (!stop) return;
   state.stop = stop;
   state.services = [];
+  state.view = null;
+  state.focusNo = null;
   state.tracked = null;
   state.expanded = new Set();
   state.filter = '';
   $('filter').value = '';
-  setTab('buses');
+  state.nearby = nearest(state.stops.filter((s) => s.code !== code), stop, 12).filter((s) => s.dist <= 600);
+  if (keepTab) setTab(state.tab); else setTab('buses'); // picking a stop on the map should stay on the map
   state.news = null;
   if (origin) state.origin = origin;
 
@@ -193,6 +202,7 @@ async function loadArrivals() {
     setStatus(`Could not load bus timings (${err.message}). Will retry.`, true);
   }
   render();
+  refreshMap();
 }
 
 async function loadWeather() {
@@ -213,6 +223,11 @@ function render() {
 
   const wx = weatherAt(state.weatherRaw, stop);
   const { services, focus } = analyse(state.services, state.distM, wx, Date.now(), state.tracked);
+  state.view = { services, focus };
+
+  // Redraw the map only when the highlighted bus changes. Otherwise it updates with each data refresh.
+  const focusNo = `${focus ? focus.service.no : ''}|${state.tracked || ''}`;
+  if (focusNo !== state.focusNo) { state.focusNo = focusNo; refreshMap(); }
 
   renderWeather(wx, focus);
   renderFocus(focus, services);
@@ -345,7 +360,64 @@ function setTab(tab) {
   for (const t of document.querySelectorAll('.tabs [role=tab]')) t.setAttribute('aria-selected', String(t.dataset.tab === tab));
   $('panel-buses').hidden = tab !== 'buses';
   $('panel-news').hidden = tab !== 'news';
-  if (state.stop) render();
+  $('panel-map').hidden = tab !== 'map';
+  if (state.stop) { render(); refreshMap(); }
+}
+
+/* ---------- map ---------- */
+
+// Pins for the first two buses of each service that report a position (just the tracked service if one is tracked).
+function mapBuses() {
+  const view = state.view;
+  if (!view) return { buses: [], live: 0, total: 0 };
+  const services = state.tracked ? view.services.filter((s) => s.no === state.tracked) : view.services;
+  const buses = [];
+  let live = 0;
+  for (const s of services) {
+    let any = false;
+    s.buses.slice(0, 2).forEach((b, i) => {
+      if (b.lat == null) return;
+      any = true;
+      buses.push({ no: s.no, lat: b.lat, lng: b.lng, label: etaLabel(b.etaSec), later: i > 0, focus: !!view.focus && view.focus.service.no === s.no });
+    });
+    if (any) live++;
+  }
+  return { buses, live, total: services.length };
+}
+
+async function refreshMap() {
+  if (state.tab !== 'map' || !state.stop) return;
+  const stop = state.stop;
+  const note = $('map-note');
+
+  if (!state.map) {
+    note.textContent = 'Loading map...';
+    try {
+      const L = await loadLeaflet();
+      if (!state.map) state.map = new StopMap(L, $('map'));
+    } catch (err) {
+      note.textContent = `${err.message}. The Buses and News tabs still work.`;
+      return;
+    }
+    if (state.tab !== 'map' || state.stop !== stop) return; // user moved on while the library loaded
+  }
+
+  const sm = state.map;
+  sm.invalidate(); // the container was hidden until now
+  const origin = state.origin;
+  const stopKey = `${stop.code}|${origin ? `${origin.lat},${origin.lng}` : ''}`;
+  if (state.mapStopKey !== stopKey) {
+    sm.setStop(stop, origin, state.nearby, (code) => selectStop(code, state.origin, { keepTab: true }));
+    state.mapStopKey = stopKey;
+  }
+
+  const { buses, live, total } = mapBuses();
+  sm.setBuses(buses);
+  const focusBus = buses.find((b) => b.focus && !b.later);
+  sm.fit(`${stopKey}${focusBus ? '+bus' : ''}`, stop, origin, focusBus);
+  note.textContent = total
+    ? `${live} of ${total} services show a live bus position right now. Buses without GPS aren't drawn.`
+    : 'No buses reported at this stop right now.';
 }
 
 function renderNews(focus) {

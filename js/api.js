@@ -49,6 +49,9 @@ export async function fetchArrivals(code) {
         bd: b.type === 'BD',
         wab: b.feature === 'WAB',
         monitored: b.monitored === 1,
+        // Unmonitored buses report 0,0. Treat that as "no position".
+        lat: b.lat && b.lng ? b.lat : null,
+        lng: b.lat && b.lng ? b.lng : null,
       });
     }
     buses.sort((a, b) => a.at - b.at);

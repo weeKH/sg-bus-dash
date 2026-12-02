@@ -10,7 +10,8 @@ A static web app for Singapore commuters. Pick a bus stop, see live arrival time
 - **Weather-aware**: uses NEA's 2-hour forecast and live 5-minute rainfall near the stop to suggest umbrellas, covered routes, delaying your departure in heavy rain, or not running on wet floors.
 - **News when you have time**: if the bus you can catch leaves you 4+ minutes to spare, the News tab flags it and shows Straits Times headlines (Hacker News as fallback).
 - **Compact bus list**: one row per service showing the next two arrivals, colour-coded by run/stroll verdict. Tap a row for details. Filter by bus number, sort by number or soonest, and star your regular buses to pin them to the top (saved on your device).
-- **Tabs**: Buses | News. The News tab shows a "N min spare" badge when there's time to read.
+- **Tabs**: Buses | News | Map. The News tab shows a "N min spare" badge when there's time to read.
+- **Map**: your stop, your position with the walking line, nearby stops (tap one to switch), and live bus pins for buses that report GPS. The bus you should catch is highlighted. Leaflet loads only when you open the tab.
 - Open a row and tap "Track only this bus" to focus on one service. Works in light and dark mode. `#83139` in the URL deep-links to a stop.
 
 ## Data sources (all free, no API keys)
@@ -20,6 +21,7 @@ A static web app for Singapore commuters. Pick a bus stop, see live arrival time
 | Bus arrivals | [arrivelah2.busrouter.sg](https://arrivelah2.busrouter.sg) (a CORS-friendly mirror of LTA data) |
 | Bus stop list | [data.busrouter.sg](https://data.busrouter.sg/v1/stops.min.json) |
 | Weather | [data.gov.sg](https://data.gov.sg) real-time APIs: 2-hour forecast and rainfall |
+| Map tiles | [OneMap](https://www.onemap.gov.sg) (Singapore Land Authority), OpenStreetMap as automatic fallback; [Leaflet](https://leafletjs.com) for rendering |
 | Place search | [Photon](https://photon.komoot.io) (OpenStreetMap), Nominatim as backup |
 | News | The Straits Times RSS via [rss2json](https://rss2json.com), else [Hacker News API](https://github.com/HackerNews/API) |
 
@@ -49,6 +51,7 @@ Repo Settings → Pages → Source: *Deploy from a branch* → `main` / root.
 index.html        page shell
 css/style.css     styles (light + dark)
 js/api.js         all network calls
+js/map.js         Leaflet map tab (lazy-loaded)
 js/geo.js         distance helpers
 js/advice.js      run/stroll + weather logic (pure, unit-tested)
 js/app.js         UI and state

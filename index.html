@@ -45,6 +45,7 @@
       <div class="tabs" role="tablist" aria-label="Sections">
         <button type="button" role="tab" id="tab-buses" data-tab="buses" aria-selected="true" aria-controls="panel-buses">Buses</button>
         <button type="button" role="tab" id="tab-news" data-tab="news" aria-selected="false" aria-controls="panel-news">News <span id="news-badge" class="tab-badge" hidden></span></button>
+        <button type="button" role="tab" id="tab-map" data-tab="map" aria-selected="false" aria-controls="panel-map">Map</button>
       </div>
 
       <section id="panel-buses" role="tabpanel" aria-labelledby="tab-buses">
@@ -57,6 +58,12 @@
       </section>
 
       <section id="panel-news" class="news" role="tabpanel" aria-labelledby="tab-news" hidden></section>
+
+      <section id="panel-map" role="tabpanel" aria-labelledby="tab-map" hidden>
+        <div id="map" class="map" role="region" aria-label="Map of the bus stop, nearby stops and live buses"></div>
+        <p id="map-note" class="muted"></p>
+        <p class="muted legend"><span class="key stop"></span> this stop <span class="key you"></span> you <span class="key near"></span> nearby stops (tap one) <span class="key bus">15</span> live bus</p>
+      </section>
     </section>
   </main>
 
