@@ -108,7 +108,7 @@ export class StopMap {
     for (const b of buses) {
       const icon = b.later
         ? L.divIcon({ className: 'bus-dot', html: el('span'), iconSize: [12, 12], iconAnchor: [6, 6] })
-        : L.divIcon({ className: '', html: el('span', `bus-pin${b.focus ? ' focus' : ''}`, b.no), iconSize: [46, 22], iconAnchor: [23, 11] });
+        : L.divIcon({ className: '', html: el('span', `bus-pin${b.focus ? ' hot' : ''}`, b.no), iconSize: [46, 22], iconAnchor: [23, 11] });
       L.marker([b.lat, b.lng], { icon, zIndexOffset: b.focus ? 1000 : 0, keyboard: false })
         .bindTooltip(`Bus ${b.no} · ${b.label}${b.later ? ' (following bus)' : ''}`, { direction: 'top', offset: [0, -10] })
         .addTo(this.busLayer);
