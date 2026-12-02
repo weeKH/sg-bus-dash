@@ -8,8 +8,10 @@ A static web app for Singapore commuters. Pick a bus stop, see live arrival time
 - **Live arrivals** for every service (auto-refresh every 15 s), with crowd level, double-decker and wheelchair info.
 - **Run / brisk / stroll advice** for each of the next buses, from your walking distance to the stop (from GPS or the searched place, or set it with the slider).
 - **Weather-aware**: uses NEA's 2-hour forecast and live 5-minute rainfall near the stop to suggest umbrellas, covered routes, delaying your departure in heavy rain, or not running on wet floors.
-- **News when you have time**: if the bus you can catch leaves you 4+ minutes to spare, shows Straits Times headlines (Hacker News as fallback).
-- Tap a service card to track just that bus. Works in light and dark mode. `#83139` in the URL deep-links to a stop.
+- **News when you have time**: if the bus you can catch leaves you 4+ minutes to spare, the News tab flags it and shows Straits Times headlines (Hacker News as fallback).
+- **Compact bus list**: one row per service showing the next two arrivals, colour-coded by run/stroll verdict. Tap a row for details. Filter by bus number, sort by number or soonest, and star your regular buses to pin them to the top (saved on your device).
+- **Tabs**: Buses | News. The News tab shows a "N min spare" badge when there's time to read.
+- Open a row and tap "Track only this bus" to focus on one service. Works in light and dark mode. `#83139` in the URL deep-links to a stop.
 
 ## Data sources (all free, no API keys)
 

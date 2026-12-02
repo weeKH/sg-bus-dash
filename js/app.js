@@ -26,8 +26,21 @@ function patch(box, ...kids) {
   const tmp = document.createElement('div');
   tmp.append(...kids.flat().filter(Boolean));
   if (tmp.innerHTML === box.innerHTML) return;
+  // Keep keyboard focus on the same control (found by data-key) across a rebuild.
+  const key = box.contains(document.activeElement) ? document.activeElement.dataset?.key : null;
   box.replaceChildren(...tmp.childNodes);
+  if (key) box.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus();
 }
+
+// localStorage can throw (private mode), so never let it break the app.
+const store = {
+  get(key, fallback) {
+    try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* ignore */ }
+  },
+};
 
 const state = {
   stops: [],
@@ -39,6 +52,11 @@ const state = {
   distM: 150,
   distSource: 'manual',
   tracked: null,
+  expanded: new Set(), // service numbers whose details are open
+  favs: new Set(store.get('favBuses', [])), // starred services, pinned to the top at every stop
+  sort: store.get('sortMode', 'number'), // 'number' | 'soonest'
+  filter: '',
+  tab: 'buses',
   news: null, // null = not loaded, [] = failed
   newsLoading: false,
   timers: [],
@@ -129,6 +147,10 @@ async function selectStop(code, origin) {
   state.stop = stop;
   state.services = [];
   state.tracked = null;
+  state.expanded = new Set();
+  state.filter = '';
+  $('filter').value = '';
+  setTab('buses');
   state.news = null;
   if (origin) state.origin = origin;
 
@@ -229,31 +251,76 @@ function renderFocus(focus, services) {
   }
   const { service, bus } = focus;
   const a = bus.advice;
+  const when = etaLabel(bus.etaSec) === 'Arr' ? 'arriving' : `in ${etaLabel(bus.etaSec)}`;
   box.className = 'focus';
-  patch(box, 
-    h('h3', {}, `Bus ${service.no} in ${etaLabel(bus.etaSec)}: ${a.headline}`),
+  patch(box,
+    h('h3', {}, `Bus ${service.no} ${when}: ${a.headline}`),
     h('p', {}, a.detail),
-    state.tracked ? h('p', { class: 'muted' }, `Tracking bus ${state.tracked} only. Tap its card again to track all.`) : null,
+    state.tracked ? h('p', { class: 'muted' }, `Tracking bus ${state.tracked} only. `,
+      h('button', { type: 'button', class: 'track-btn', onclick: () => { state.tracked = null; render(); } }, 'Track all buses')) : null,
   );
+}
+
+const sortKey = (s) => (s.buses[0] ? s.buses[0].at : Infinity);
+const numKey = (s) => [parseInt(s.no, 10) || 0, s.no];
+
+function visibleServices(services) {
+  const q = state.filter.trim().toLowerCase();
+  const list = q ? services.filter((s) => s.no.toLowerCase().includes(q)) : services.slice();
+  list.sort((x, y) => {
+    const fav = state.favs.has(y.no) - state.favs.has(x.no); // favourites first
+    if (fav) return fav;
+    if (state.sort === 'soonest') return sortKey(x) - sortKey(y);
+    const [nx, sx] = numKey(x); const [ny, sy] = numKey(y);
+    return nx - ny || sx.localeCompare(sy);
+  });
+  return list;
 }
 
 function renderServices(services, focus) {
   const box = $('services');
-  patch(box, ...services.map((s) => {
+  const list = visibleServices(services);
+  $('sort').textContent = `Sort: ${state.sort === 'soonest' ? 'Soonest' : 'Number'}`;
+
+  if (!list.length) {
+    patch(box, h('p', { class: 'nomatch' }, state.filter ? `No service matching "${state.filter}" at this stop.` : 'No services to show.'));
+    return;
+  }
+
+  patch(box, ...list.map((s) => {
+    const open = state.expanded.has(s.no);
     const tracked = state.tracked === s.no;
-    const toggle = () => { state.tracked = tracked ? null : s.no; render(); };
-    return h('div', {
-      class: `card${tracked ? ' tracked' : ''}`, role: 'button', tabindex: 0,
-      'aria-pressed': String(tracked), onclick: toggle,
-      onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } },
-    },
-      h('div', { class: 'card-head' },
-        h('span', { class: 'badge' }, s.no),
-        h('span', { class: 'op' }, s.operator),
-        h('span', { class: 'track' }, tracked ? 'Tracking' : 'Tap to track')),
-      s.buses.length
-        ? s.buses.map((b, i) => busRow(b, i, focus && focus.bus === b))
-        : h('p', { class: 'empty' }, 'Not in operation'));
+    const fav = state.favs.has(s.no);
+    const isFocus = !!focus && focus.service.no === s.no;
+
+    const pills = s.buses.length
+      ? s.buses.slice(0, 2).map((b) => h('span', { class: `pill ${b.advice.level}` },
+          etaLabel(b.etaSec), h('span', { class: 'sr' }, ` ${b.advice.headline}`)))
+      : [h('span', { class: 'pill' }, 'Not running')];
+
+    return h('div', { class: `card${open ? ' open' : ''}${tracked ? ' tracked' : ''}${isFocus ? ' is-focus' : ''}` },
+      h('div', { class: 'row' },
+        h('button', {
+          type: 'button', class: 'star', 'data-key': `star-${s.no}`, 'aria-pressed': String(fav),
+          'aria-label': `${fav ? 'Unstar' : 'Star'} bus ${s.no}`,
+          onclick: () => {
+            if (fav) state.favs.delete(s.no); else state.favs.add(s.no);
+            store.set('favBuses', [...state.favs]);
+            render();
+          },
+        }, fav ? '★' : '☆'),
+        h('button', {
+          type: 'button', class: 'summary', 'data-key': `sum-${s.no}`, 'aria-expanded': String(open),
+          onclick: () => { if (open) state.expanded.delete(s.no); else state.expanded.add(s.no); render(); },
+        },
+          h('span', { class: 'badge' }, s.no),
+          h('span', { class: 'op' }, s.operator),
+          h('span', { class: 'pills' }, pills),
+          h('span', { class: 'chev', 'aria-hidden': 'true' }, '▼'))),
+      open ? h('div', { class: 'details' },
+        s.buses.length ? s.buses.map((b, i) => busRow(b, i, isFocus && focus.bus === b)) : h('p', { class: 'empty' }, 'Not in operation'),
+        h('button', { type: 'button', class: 'track-btn', onclick: () => { state.tracked = tracked ? null : s.no; render(); } },
+          tracked ? 'Stop tracking this bus' : 'Track only this bus')) : null);
   }));
 }
 
@@ -265,7 +332,7 @@ function busRow(b, i, isFocus) {
     b.monitored ? null : 'Scheduled (not live)',
   ].filter(Boolean).join(' · ');
   const a = b.advice;
-  return h('div', { class: `bus${i > 0 ? ' later' : ''}` },
+  return h('div', { class: 'bus' },
     h('div', { class: `eta${b.etaSec <= 120 ? ' soon' : ''}` }, etaLabel(b.etaSec)),
     h('div', {},
       h('span', { class: `chip ${a.level}` }, a.headline), isFocus ? ' ← your bus' : '',
@@ -273,29 +340,44 @@ function busRow(b, i, isFocus) {
     i < 2 ? h('div', { class: 'detail' }, a.detail) : null);
 }
 
+function setTab(tab) {
+  state.tab = tab;
+  for (const t of document.querySelectorAll('.tabs [role=tab]')) t.setAttribute('aria-selected', String(t.dataset.tab === tab));
+  $('panel-buses').hidden = tab !== 'buses';
+  $('panel-news').hidden = tab !== 'news';
+  if (state.stop) render();
+}
+
 function renderNews(focus) {
-  const box = $('news');
-  if (!focus) { box.hidden = true; return; }
+  const box = $('panel-news');
+  const spare = focus ? focus.bus.advice.spare : null;
+  const canRead = spare != null && spare >= NEWS_MIN_SPARE;
 
-  const spare = focus.bus.advice.spare;
-  if (spare < NEWS_MIN_SPARE) {
-    box.hidden = false;
-    patch(box, h('p', { class: 'note' }, `Only ~${fmtMin(Math.max(0, spare))} to spare, so no news. Keep your eyes on the bus!`));
-    return;
-  }
+  // The tab badge tells you when news is worth opening, without scrolling.
+  const badge = $('news-badge');
+  badge.hidden = !canRead;
+  badge.textContent = canRead ? `${fmtMin(spare)} spare` : '';
 
-  box.hidden = false;
-  if (state.news == null && !state.newsLoading) {
+  if (state.news == null && !state.newsLoading && (canRead || state.tab === 'news')) {
     state.newsLoading = true;
     fetchNews().then((n) => { state.news = n; }).catch(() => { state.news = []; })
       .finally(() => { state.newsLoading = false; render(); });
   }
-  const head = h('h3', {}, `You have ~${fmtMin(spare)} to spare. Trending now`);
-  if (!state.news) { patch(box, head, h('p', { class: 'note' }, state.newsLoading ? 'Loading headlines...' : 'Headlines unavailable right now.')); return; }
+
+  const head = canRead
+    ? h('h3', {}, `You have ~${fmtMin(spare)} to spare. Trending now`)
+    : h('p', { class: 'note' }, focus
+        ? `Only ~${fmtMin(Math.max(0, spare))} to spare, so keep your eyes on the bus. Headlines anyway:`
+        : 'No catchable bus right now. Headlines while you wait:');
+
+  if (!state.news) {
+    patch(box, head, h('p', { class: 'note' }, state.newsLoading ? 'Loading headlines...' : 'Headlines unavailable right now.'));
+    return;
+  }
   if (!state.news.length) { patch(box, head, h('p', { class: 'note' }, 'Headlines unavailable right now.')); return; }
 
-  // rough reading budget: about 30s a headline
-  const count = Math.max(2, Math.min(state.news.length, Math.floor(spare / 30)));
+  // Reading budget: about 30s a headline when there is time; a short list otherwise.
+  const count = canRead ? Math.max(2, Math.min(state.news.length, Math.floor(spare / 30))) : Math.min(state.news.length, 4);
   patch(box, head, h('ul', {}, state.news.slice(0, count).map((n) =>
     h('li', {},
       h('a', { href: n.link, target: '_blank', rel: 'noopener noreferrer' }, n.title),
@@ -315,6 +397,13 @@ function ago(ms) {
 async function init() {
   $('search').addEventListener('submit', onSearch);
   $('locate').addEventListener('click', onLocate);
+  for (const t of document.querySelectorAll('.tabs [role=tab]')) t.addEventListener('click', () => setTab(t.dataset.tab));
+  $('filter').addEventListener('input', (e) => { state.filter = e.target.value; render(); });
+  $('sort').addEventListener('click', () => {
+    state.sort = state.sort === 'number' ? 'soonest' : 'number';
+    store.set('sortMode', state.sort);
+    render();
+  });
   $('refresh').addEventListener('click', () => { loadArrivals(); loadWeather(); });
   $('dist').addEventListener('input', (e) => {
     state.distM = +e.target.value;

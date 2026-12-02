@@ -42,8 +42,21 @@
 
       <div id="wx" class="wx" hidden></div>
       <div id="focus" class="focus" hidden></div>
-      <div id="services" class="services"></div>
-      <section id="news" class="news" hidden></section>
+      <div class="tabs" role="tablist" aria-label="Sections">
+        <button type="button" role="tab" id="tab-buses" data-tab="buses" aria-selected="true" aria-controls="panel-buses">Buses</button>
+        <button type="button" role="tab" id="tab-news" data-tab="news" aria-selected="false" aria-controls="panel-news">News <span id="news-badge" class="tab-badge" hidden></span></button>
+      </div>
+
+      <section id="panel-buses" role="tabpanel" aria-labelledby="tab-buses">
+        <div class="tools">
+          <label class="sr" for="filter">Filter by bus number</label>
+          <input id="filter" type="search" inputmode="numeric" placeholder="Find a bus no., e.g. 150">
+          <button type="button" id="sort">Sort: Number</button>
+        </div>
+        <div id="services" class="services"></div>
+      </section>
+
+      <section id="panel-news" class="news" role="tabpanel" aria-labelledby="tab-news" hidden></section>
     </section>
   </main>
 
