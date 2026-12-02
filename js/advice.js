@@ -35,6 +35,27 @@ export function weatherAt(raw, stop) {
   return { area: area?.name, forecast, rainMm, raining, forecastRain, thunder, heavy, validTo: raw.validTo };
 }
 
+export const WEATHER_PREVIEWS = {
+  live: 'Live weather',
+  forecast: 'Rain forecast (not raining yet)',
+  light: 'Light rain',
+  heavy: 'Heavy rain',
+  thunder: 'Thunderstorm',
+};
+
+/** Override the live weather with a fake scenario, so the rain advice can be seen on a dry day. */
+export function simulateWeather(wx, mode) {
+  if (!wx || !mode || mode === 'live') return wx;
+  const base = { ...wx, raining: false, forecastRain: false, heavy: false, thunder: false, rainMm: 0 };
+  switch (mode) {
+    case 'forecast': return { ...base, forecastRain: true, forecast: 'Passing Showers' };
+    case 'light': return { ...base, raining: true, forecastRain: true, rainMm: 0.6, forecast: 'Light Rain' };
+    case 'heavy': return { ...base, raining: true, forecastRain: true, heavy: true, rainMm: 3, forecast: 'Heavy Rain' };
+    case 'thunder': return { ...base, raining: true, forecastRain: true, heavy: true, thunder: true, rainMm: 3, forecast: 'Heavy Thundery Showers' };
+    default: return wx;
+  }
+}
+
 /**
  * Should the user run, walk briskly or stroll to catch a bus `etaSec` away
  * from a stop `distM` (walking metres) away?
@@ -74,7 +95,7 @@ export function assess(etaSec, distM, wx) {
   }[level];
 
   if (wet) {
-    if (level === 'stroll') detail += ' Stick to covered linkways.';
+    if (level === 'stroll') detail += ' Use covered walkways where you can.';
     if (level === 'run' && slippery) detail += ' Wet floors, take care, or just wait for the next bus.';
     if (level === 'run' && wx.heavy) detail = 'Heavy rain: running is risky. Safer to take the next bus.';
   }
@@ -118,11 +139,11 @@ export function weatherTip(wx, focus, distM) {
   if (wx.heavy && wx.raining) {
     return { tone: 'bad', text: spare > 180 && distM > 80
       ? `Heavy rain right now. Wait indoors and leave about ${Math.max(1, Math.round((spare - 60) / 60))} min from now, no point getting soaked at the stop.`
-      : 'Heavy rain right now. Take an umbrella, use covered walkways, and do not run on wet floors.' };
+      : 'Heavy rain right now. Take an umbrella, use covered walkways where you can, and do not run on wet floors.' };
   }
   if (wx.raining) {
     return { tone: 'warn', text: spare > 120 && distM > 80
-      ? `It's raining near this stop. Bring an umbrella and take the covered route (~${walkMin} min walk); you have time, so no need to rush on wet ground.`
+      ? `It's raining near this stop. Bring an umbrella and use covered walkways where you can (~${walkMin} min walk). You have time, so no need to rush on wet ground.`
       : "It's raining near this stop. Bring an umbrella and mind the slippery floors." };
   }
   if (wx.forecastRain) {

@@ -1,7 +1,7 @@
 import { loadStops, fetchArrivals, fetchWeather, geocode, fetchNews } from './api.js';
 import { nearest, fmtDist } from './geo.js';
 import { loadLeaflet, StopMap } from './map.js';
-import { pathDistance, weatherAt, analyse, weatherTip, etaLabel, fmtMin, NEWS_MIN_SPARE } from './advice.js';
+import { pathDistance, weatherAt, analyse, weatherTip, etaLabel, fmtMin, NEWS_MIN_SPARE, simulateWeather, WEATHER_PREVIEWS } from './advice.js';
 
 const $ = (id) => document.getElementById(id);
 const LOAD = { SEA: 'Seats available', SDA: 'Standing available', LSD: 'Limited standing' };
@@ -58,6 +58,7 @@ const state = {
   sort: store.get('sortMode', 'number'), // 'number' | 'soonest'
   filter: '',
   tab: 'buses',
+  wxPreview: 'live', // 'live' or a simulated scenario from WEATHER_PREVIEWS
   view: null, // latest analysed {services, focus}, shared with the map
   focusNo: null,
   nearby: [], // stops within 600 m of the selected one, for the map
@@ -221,7 +222,7 @@ function render() {
   $('dist-val').textContent = `${state.distM} m`;
   $('dist-src').textContent = `Walking distance ${state.distSource}.`;
 
-  const wx = weatherAt(state.weatherRaw, stop);
+  const wx = simulateWeather(weatherAt(state.weatherRaw, stop), state.wxPreview);
   const { services, focus } = analyse(state.services, state.distM, wx, Date.now(), state.tracked);
   state.view = { services, focus };
 
@@ -242,7 +243,10 @@ function renderWeather(wx, focus) {
   if (!tip) return;
   box.className = `wx ${tip.tone}`;
   patch(box, 
-    h('strong', {}, wx.raining ? `Raining now (${wx.rainMm} mm in last 5 min)` : wx.forecastRain ? 'Rain on the way' : 'Weather'),
+    h('strong', {}, [
+      state.wxPreview !== 'live' ? 'PREVIEW (simulated): ' : '',
+      wx.raining ? `Raining now (${wx.rainMm} mm in last 5 min)` : wx.forecastRain ? 'Rain on the way' : 'Weather',
+    ].join('')),
     tip.text,
   );
 }
@@ -470,6 +474,9 @@ async function init() {
   $('search').addEventListener('submit', onSearch);
   $('locate').addEventListener('click', onLocate);
   for (const t of document.querySelectorAll('.tabs [role=tab]')) t.addEventListener('click', () => setTab(t.dataset.tab));
+  const sel = $('wx-preview');
+  for (const [value, label] of Object.entries(WEATHER_PREVIEWS)) sel.append(h('option', { value }, label));
+  sel.addEventListener('change', () => { state.wxPreview = sel.value; render(); });
   $('filter').addEventListener('input', (e) => { state.filter = e.target.value; render(); });
   $('sort').addEventListener('click', () => {
     state.sort = state.sort === 'number' ? 'soonest' : 'number';

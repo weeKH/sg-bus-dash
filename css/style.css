@@ -165,3 +165,7 @@ button:focus-visible, input:focus-visible, .card:focus-visible { outline: 3px so
 .map-pop { color: #14213d; }
 .map-pop .muted { color: #5c6784; margin-bottom: .4rem; }
 .map-pop button { padding: .35rem .7rem; font-size: .85rem; }
+
+.preview { margin-top: 1rem; font-size: .9rem; }
+.preview summary { cursor: pointer; color: var(--muted); }
+.preview select { display: block; margin-top: .3rem; padding: .5rem; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); max-width: 100%; }

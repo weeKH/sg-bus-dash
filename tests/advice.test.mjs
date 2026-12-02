@@ -48,3 +48,20 @@ test('weather tips cover dry / rain / thunder', () => {
 });
 
 test('pathDistance adds a detour', () => assert.equal(pathDistance(100), 130));
+
+test('simulateWeather: live passes through, scenarios override', async () => {
+  const { simulateWeather } = await import('../js/advice.js');
+  assert.equal(simulateWeather(dry, 'live'), dry);
+  assert.equal(simulateWeather(null, 'heavy'), null);
+  assert.ok(simulateWeather(dry, 'light').raining);
+  assert.ok(simulateWeather(dry, 'heavy').heavy);
+  assert.ok(simulateWeather(dry, 'thunder').thunder);
+  const f = simulateWeather(dry, 'forecast');
+  assert.ok(f.forecastRain && !f.raining);
+  assert.equal(f.area, 'Bedok'); // keeps the real area name
+});
+
+test('rain advice no longer promises covered routes', () => {
+  assert.doesNotMatch(weatherTip(rain, null, 100).text, /covered route/);
+  assert.match(assess(600, 300, rain).detail, /where you can/);
+});

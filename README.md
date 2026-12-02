@@ -14,6 +14,8 @@ A static web app for Singapore commuters. Pick a bus stop, see live arrival time
 - **Map**: your stop, your position with the walking line, nearby stops (tap one to switch), and live bus pins for buses that report GPS. The bus you should catch is highlighted. Leaflet loads only when you open the tab.
 - Open a row and tap "Track only this bus" to focus on one service. Works in light and dark mode. `#83139` in the URL deep-links to a stop.
 
+- **Preview weather advice**: a switch under the tabs fakes rain/thunder so you can see the rain advice on a dry day. It never changes real data.
+
 ## Data sources (all free, no API keys)
 
 | Purpose | Source |
