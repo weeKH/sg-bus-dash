@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b5fff">
+  <title>Run or Stroll? SG Bus Timing</title>
+  <meta name="description" content="Live Singapore bus timings that tell you whether to run, walk briskly or stroll, with weather and headlines while you wait.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Run or Stroll?</h1>
+    <p class="sub">Live SG bus timings, with advice on how fast to walk</p>
+  </header>
+
+  <main>
+    <form id="search" class="search" autocomplete="off">
+      <label for="q" class="sr">Bus stop number, stop name or place</label>
+      <input id="q" type="search" inputmode="search" placeholder="Bus stop no. (e.g. 83139) or place / road name">
+      <button type="submit" class="primary">Search</button>
+      <button type="button" id="locate" title="Find bus stops near me">Near me</button>
+    </form>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <section id="picker" class="picker" hidden></section>
+
+    <section id="stop" hidden>
+      <div class="stop-head">
+        <div>
+          <h2 id="stop-name"></h2>
+          <p id="stop-meta" class="muted"></p>
+        </div>
+        <button id="refresh" type="button" title="Refresh now">Refresh</button>
+      </div>
+
+      <div class="dist">
+        <label for="dist">Distance to the stop: <strong id="dist-val"></strong></label>
+        <input id="dist" type="range" min="0" max="1000" step="10" value="150">
+        <p id="dist-src" class="muted"></p>
+      </div>
+
+      <div id="wx" class="wx" hidden></div>
+      <div id="focus" class="focus" hidden></div>
+      <div id="services" class="services"></div>
+      <section id="news" class="news" hidden></section>
+    </section>
+  </main>
+
+  <footer>
+    <p>Data: bus arrivals via <a href="https://busrouter.sg" rel="noopener">BusRouter SG</a> (LTA), weather from <a href="https://data.gov.sg" rel="noopener">data.gov.sg</a> (NEA), places via OpenStreetMap, news from The Straits Times RSS / Hacker News.
+    Timings are estimates. Always keep an eye on the road.</p>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
